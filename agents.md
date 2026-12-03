@@ -120,13 +120,15 @@ Exemplos:
 
 Formato:
 
-camada_entidade
+`camada_entidade`, exceto as tabelas Gold no Supabase, que seguem o schema `gold` conforme a SPEC.
 
 Exemplos:
 
 - bronze_populacao
 - silver_pib
-- gold_ranking_expansao
+- gold.indicadores_municipio
+- gold.ranking_expansao
+- gold.contexto_macro
 
 ---
 
@@ -154,7 +156,7 @@ Exemplos:
 - Adicionar docstrings.
 - Implementar logs.
 - Tratar erros de integração.
-- Utilizar Parquet como formato padrão.
+- Utilizar o Supabase PostgreSQL como destino persistente das camadas Bronze, Silver e Gold, conforme a SPEC.
 - Utilizar caminhos relativos.
 - Manter compatibilidade com Streamlit.
 - Atualizar documentação quando houver alteração estrutural.
@@ -185,10 +187,20 @@ A IA deve:
 - Nunca criar requirements.txt.
 - Atualizar uv.lock sempre que novas dependências forem adicionadas.
 - Executar scripts e ferramentas Python do projeto através de `uv run`.
+- Nunca instalar pacotes diretamente na máquina. Se uma dependência nova for necessária, adicioná-la e instalá-la somente usando UV, mantendo `pyproject.toml` e `uv.lock` atualizados.
 
 ---
 
-# 8. Qualidade de Código
+# 8. Segurança e Segredos
+
+- Nunca ler, exibir, copiar, registrar ou commitar o arquivo `.env`.
+- Manter chaves, tokens e outros segredos somente no arquivo `.env`; nunca inseri-los no código, em documentação ou em registros de prompts.
+- O `.env.example` pode conter os nomes das variáveis necessárias, mas nunca seus valores reais.
+- Não incluir valores secretos em logs, mensagens de erro, saídas de comandos ou commits.
+
+---
+
+# 9. Qualidade de Código
 
 Todo código produzido deve:
 
@@ -201,7 +213,7 @@ Todo código produzido deve:
 
 ---
 
-# 9. Convenção de Commits
+# 10. Convenção de Commits
 
 Formato:
 
@@ -225,7 +237,7 @@ chore: atualiza dependências
 
 ---
 
-# 10. Registro de Prompts
+# 11. Registro de Prompts
 
 Registrar na pasta `prompts/` os prompts que definam ou alterem decisões de produto, metodologia, arquitetura ou comportamento do sistema. Não é necessário registrar pedidos rotineiros de edição de código.
 
@@ -240,7 +252,17 @@ Não incluir senhas, tokens ou outros segredos nos registros.
 
 ---
 
-# 11. Regra Principal
+# 12. Execução por Etapas
+
+- Seguir as etapas na ordem definida em `plan.md`.
+- Trabalhar em apenas uma etapa por vez.
+- Ao concluir uma etapa, marcar `[x]` na caixa correspondente em `plan.md` e registrar um resumo da conclusão.
+- Depois de concluir uma etapa, parar e aguardar o responsável dizer **“pode seguir”** antes de iniciar a próxima.
+- Não iniciar etapas futuras no mesmo turno, mesmo que pareçam depender apenas de trabalho técnico.
+
+---
+
+# 13. Regra Principal
 
 Qualquer decisão técnica deve ajudar a responder a seguinte pergunta:
 

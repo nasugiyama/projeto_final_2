@@ -109,17 +109,9 @@ O dólar pode ser exibido como contexto no dashboard, mas fica fora do score do 
 
 # 4. Estrutura de Armazenamento
 
-data/
+O banco de dados gerenciado pelo Supabase (PostgreSQL) será o destino persistente das camadas Bronze, Silver e Gold. Cada camada será armazenada em tabelas correspondentes aos nomes e esquemas definidos nesta especificação. As tabelas Gold usam o schema `gold`, por exemplo, `gold.indicadores_municipio`, `gold.ranking_expansao` e `gold.contexto_macro`.
 
-├── bronze/
-
-├── silver/
-
-└── gold/
-
-Formato padrão:
-
-Parquet
+Parquet não é o formato de persistência principal. A exportação de dados em Parquet não está definida neste escopo.
 
 ---
 
@@ -129,32 +121,37 @@ Objetivo:
 
 Armazenar exatamente o conteúdo retornado pelas APIs.
 
+As chamadas serão feitas com a biblioteca Python `requests`. A coleta do IBGE deve dividir consultas grandes em lotes (por exemplo, por ano ou por estado), persistindo cada lote. Falhas simples de timeout e respostas HTTP com erro devem ser tratadas com `try/except` e registradas; uma falha em um lote não deve apagar nem sobrescrever respostas já coletadas.
+
+Cada registro Bronze representa uma resposta original da API e deve preservar o JSON completo, sem transformação. Todas as tabelas Bronze devem incluir os campos abaixo:
+
+| campo | tipo | descrição |
+|---|---|---|
+| payload_json | jsonb | Resposta JSON original completa. |
+| fonte | text | Identificação da fonte: `IBGE` ou `BCB`. |
+| endpoint | text | Endpoint chamado. |
+| parametros | jsonb | Parâmetros enviados na chamada. |
+| data_ingestao | timestamptz | Data e hora da ingestão. |
+
+O destino é o Supabase PostgreSQL. Cada resposta/lote deve ser preservado como veio da API, sem achatamento, conversão de tipos ou outra transformação nesta camada.
+
 Tabelas:
 
 ## bronze_populacao
 
-| campo | tipo |
-|---------|---------|
-| data_carga | timestamp |
-| payload_json | string |
+Armazena respostas da API do IBGE relativas à população, incluindo os campos comuns definidos acima.
 
 ---
 
 ## bronze_pib
 
-| campo | tipo |
-|---------|---------|
-| data_carga | timestamp |
-| payload_json | string |
+Armazena respostas da API do IBGE relativas ao PIB municipal, incluindo os campos comuns definidos acima.
 
 ---
 
 ## bronze_macroeconomia
 
-| campo | tipo |
-|---------|---------|
-| data_carga | timestamp |
-| payload_json | string |
+Armazena respostas da API SGS do BCB relativas à Selic, ao IPCA e ao câmbio, incluindo os campos comuns definidos acima.
 
 ---
 
@@ -162,7 +159,33 @@ Tabelas:
 
 Objetivo:
 
-Limpar, normalizar e padronizar os dados.
+Transformar os JSONs brutos da Bronze em tabelas organizadas em modelo estrela, sem alterar os registros originais da Bronze.
+
+## Modelo estrela
+
+Dimensões:
+
+- `silver_dim_regiao`
+- `silver_dim_estado`
+- `silver_dim_municipio`
+- `silver_dim_calendario`
+
+Fatos:
+
+- `silver_fato_indicador_municipal`, para população e PIB;
+- `silver_fato_indicador_macro`, para Selic, câmbio e IPCA.
+
+As tabelas fato devem se relacionar às dimensões aplicáveis por chaves padronizadas. Códigos de município, estado e região devem seguir uma representação consistente entre fontes, permitindo a conexão dos dados. A granularidade de cada linha deve corresponder a uma combinação de localidade, período e valor; para indicadores nacionais, a localidade não se aplica.
+
+## Regras de transformação Bronze → Silver
+
+- Achatar o JSON aninhado do IBGE, gerando registros por localidade, período e valor.
+- Converter datas/períodos para tipos de data e valores numéricos para tipos numéricos.
+- Converter os marcadores de ausência `-` e `...` para nulo.
+- Padronizar códigos de município, estado e região para permitir relacionamentos entre fontes.
+- Remover registros duplicados na Silver.
+
+As definições de campo existentes abaixo descrevem os atributos dos indicadores tratados. Sua organização física deve respeitar o modelo estrela definido nesta seção.
 
 ## silver_populacao
 
@@ -204,13 +227,7 @@ Unidades de referência: `selic` em percentual ao ano, `ipca` em variação perc
 
 ## Bronze → Silver
 
-Processos:
-
-- Explodir JSON aninhado do IBGE.
-- Converter tipos numéricos.
-- Padronizar datas.
-- Remover registros duplicados.
-- Converter "-", "...", "" para NULL.
+Aplicar as regras de transformação e o modelo estrela definidos na seção 6.
 
 ---
 
@@ -230,10 +247,14 @@ O ano de referência deve acompanhar cada valor municipal. Como o PIB municipal 
 
 # 8. Camada Gold
 
-## gold_ranking_expansao
+Cada tabela Gold deve responder a uma necessidade definida no PRD e ter um propósito claro. As tabelas previstas são:
+
+## `gold.indicadores_municipio`
+
+Uma linha por município, reunindo os indicadores municipais para comparação e consulta.
 
 | coluna | tipo |
-|----------|----------|
+|---|---|
 | codigo_municipio | string |
 | municipio | string |
 | populacao_atual | bigint |
@@ -241,13 +262,36 @@ O ano de referência deve acompanhar cada valor municipal. Como o PIB municipal 
 | crescimento_populacional_pct | double |
 | ano_inicio_crescimento | int |
 | ano_fim_crescimento | int |
+| pib_total | double |
 | pib_per_capita | double |
 | ano_referencia_pib | int |
+
+## `gold.ranking_expansao`
+
+Uma linha por município, ordenada pelo ranking de expansão. Deve apresentar a nota de cada critério, a nota final e a posição, usando exclusivamente os critérios e pesos definidos no PRD.
+
+| coluna | tipo |
+|---|---|
+| codigo_municipio | string |
+| municipio | string |
 | score_populacao | double |
 | score_crescimento | double |
 | score_renda | double |
 | score_final | double |
 | ranking | int |
+
+## `gold.contexto_macro`
+
+Uma linha por período mensal, para apresentar a evolução de Selic, câmbio e IPCA como contexto econômico nacional. Esses indicadores não entram no score municipal, conforme o PRD.
+
+| coluna | tipo |
+|---|---|
+| periodo | date |
+| selic | double |
+| cambio | double |
+| ipca | double |
+
+A SPEC não define como consolidar as séries diárias de Selic e câmbio em valores mensais. Essa regra deve ser definida antes de implementar a transformação para `gold.contexto_macro`; não presumir média, fechamento ou outro método.
 
 ---
 
@@ -360,7 +404,7 @@ https://docs.astral.sh/uv/
 
 ## Armazenamento
 
-Parquet
+Supabase PostgreSQL para persistência das camadas Bronze, Silver e Gold.
 
 ## Orquestração
 

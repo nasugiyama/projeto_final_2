@@ -29,7 +29,7 @@ O SPEC prevê usar o ano mais recente com cobertura para todos os municípios em
 
 `APIs públicas → Bronze → Silver → Gold → Dashboard Streamlit`
 
-Os dados serão armazenados em Parquet. O SPEC descreve as camadas, tabelas e componentes previstos.
+Os dados das camadas Bronze, Silver e Gold serão persistidos em tabelas no Supabase PostgreSQL. O SPEC descreve as camadas, tabelas e componentes previstos.
 
 ## Documentação
 
