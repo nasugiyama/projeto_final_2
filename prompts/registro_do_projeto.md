@@ -57,3 +57,35 @@ O README foi alinhado ao PRD e ao SPEC. Informa que o projeto está na fase de d
 ### Ajustes realizados
 
 Nenhum ajuste adicional solicitado nesta etapa até o momento.
+
+## Etapa: Preparação do Projeto (Etapa 2)
+
+### Prompt
+
+O usuário pediu para conectar o projeto ao Supabase usando o MCP e forneceu os comandos de configuração e autenticação. Em seguida, pediu que a configuração do ambiente Supabase fosse incluída na etapa 2 e que todo esse preparo fosse feito. Também orientou que este registro seja atualizado e que essa obrigação seja documentada se ainda não estivesse prevista.
+
+### Entrega da IA
+
+O servidor MCP do Supabase foi configurado e autenticado. O acesso ao projeto foi confirmado pelo MCP, e não foram encontradas tabelas nos schemas `public` e `gold`. O ambiente foi preparado com `pyproject.toml`, `uv.lock`, dependências da SPEC sincronizadas por UV, `.env.example` e `.gitignore`; o `.env` local recebeu a URL do projeto e mantém vazia a variável da chave secreta para preenchimento local. O README e o plano foram atualizados, e a etapa 2 foi marcada como concluída.
+
+### Ajustes realizados
+
+O escopo da etapa 2 foi ampliado para incluir explicitamente a configuração do ambiente Supabase. A regra de `agents.md` foi detalhada para exigir a atualização deste registro ao concluir cada etapa, incluindo objetivo/resumo do prompt, resposta e ajustes, sem registrar segredos.
+
+## Etapa 3 — Ingestão de dados do IBGE
+
+### Objetivo
+
+Implementar a ingestão dos dados municipais de população e PIB do IBGE, conforme PRD, SPEC e plan.md.
+
+### Prompt ou resumo fiel do prompt
+
+“Começar etapa 3.” A execução deveria ficar restrita à ingestão do IBGE, persistir respostas brutas e metadados nas tabelas Bronze, atualizar os registros da etapa e aguardar autorização antes da etapa seguinte.
+
+### Resposta da IA
+
+Foi criado `src/ingestao/ibge.py` com chamadas `requests` às APIs do SIDRA e de pesquisas do IBGE. População e PIB são consultados por ano e UF, com retry para timeout/erro HTTP, logs, persistência imediata por lote e inserções sem upsert. As respostas completas e os metadados são armazenados nas tabelas Bronze. Uma migration local foi criada e as tabelas `public.bronze_populacao` e `public.bronze_pib` foram aplicadas no Supabase.
+
+### Ajustes realizados
+
+A consulta de PIB per capita usa a API de pesquisas do IBGE (pesquisa 38, indicador 47001), além da tabela SIDRA 5938 para PIB total. Após testes anteriores de autenticação e rede, o session pooler conectou com sucesso. O coletor persistiu 594 lotes de população (2001–2026) e 1.188 lotes de PIB total e per capita (2002–2023) usando `SUPABASE_DB_URL` e `psycopg`; as contagens foram confirmadas no Supabase. O coletor preserva o payload JSON original e acrescenta cada resposta sem sobrescrever registros.
