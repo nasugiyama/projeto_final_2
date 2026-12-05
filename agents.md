@@ -241,6 +241,8 @@ chore: atualiza dependências
 
 Registrar na pasta `prompts/` os prompts que definam ou alterem decisões de produto, metodologia, arquitetura ou comportamento do sistema. Não é necessário registrar pedidos rotineiros de edição de código.
 
+Manter `prompts/registro_do_projeto.md` atualizado durante o projeto. Ao concluir cada etapa de `plan.md`, registrar o objetivo e um resumo fiel do prompt, a resposta da IA e os ajustes realizados, mesmo quando o trabalho for principalmente de preparação técnica ou documentação.
+
 Formato:
 
 - objetivo

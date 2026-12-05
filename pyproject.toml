@@ -1,0 +1,19 @@
+[project]
+name = "radar-expansao"
+version = "0.1.0"
+description = "Radar de expansão para uma rede de escolas de idiomas"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "pandas",
+    "plotly",
+    "pyarrow",
+    "psycopg[binary]",
+    "python-dotenv",
+    "requests",
+    "streamlit",
+]
+
+[tool.uv]
+package = false

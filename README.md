@@ -4,7 +4,19 @@ Projeto de treino para apoiar a Diretoria de uma rede de escolas de idiomas na i
 
 ## Situação atual
 
-O projeto está na fase de documentação. Os diretórios de código (`src/`) e o arquivo de dependências (`pyproject.toml`) ainda não foram criados; por isso, a instalação e os comandos de execução ainda não estão disponíveis.
+A etapa 3 concluiu a coleta de população e PIB municipal do IBGE para as tabelas Bronze do Supabase. O ambiente e as dependências são gerenciados por UV.
+
+## Ambiente Supabase
+
+O projeto usa o Supabase PostgreSQL como destino persistente das camadas Bronze, Silver e Gold. Para configurar o acesso local:
+
+1. Copie `.env.example` para `.env`.
+2. Preencha `SUPABASE_URL` com a URL do projeto e `SUPABASE_SECRET_KEY` com uma chave secreta de API do Supabase.
+3. Mantenha `.env` apenas na máquina local; ele é ignorado pelo Git. Chaves secretas são somente para código executado no backend e não devem ser usadas no dashboard ou em código de cliente.
+
+Para persistência direta pelo session pooler PostgreSQL, configure a connection string em `SUPABASE_DB_URL`, separada da chave REST `SUPABASE_SECRET_KEY`.
+
+Instale e sincronize o ambiente com `uv sync`. O arquivo `uv.lock` fixa as versões resolvidas das dependências.
 
 ## Como o ranking será calculado
 
@@ -30,6 +42,10 @@ O SPEC prevê usar o ano mais recente com cobertura para todos os municípios em
 `APIs públicas → Bronze → Silver → Gold → Dashboard Streamlit`
 
 Os dados das camadas Bronze, Silver e Gold serão persistidos em tabelas no Supabase PostgreSQL. O SPEC descreve as camadas, tabelas e componentes previstos.
+
+## Ingestão do IBGE
+
+A etapa 3 implementa a ingestão bruta das estimativas populacionais e do PIB municipal, incluindo PIB per capita, para as tabelas Bronze do Supabase. Configure `SUPABASE_URL` e `SUPABASE_SECRET_KEY` no `.env` local e execute com `uv run python -m src.ingestao.ibge`. Cada chamada por ano e UF é persistida com seu JSON original e metadados; novas execuções acrescentam registros.
 
 ## Documentação
 
