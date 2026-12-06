@@ -89,3 +89,57 @@ Foi criado `src/ingestao/ibge.py` com chamadas `requests` às APIs do SIDRA e de
 ### Ajustes realizados
 
 A consulta de PIB per capita usa a API de pesquisas do IBGE (pesquisa 38, indicador 47001), além da tabela SIDRA 5938 para PIB total. Após testes anteriores de autenticação e rede, o session pooler conectou com sucesso. O coletor persistiu 594 lotes de população (2001–2026) e 1.188 lotes de PIB total e per capita (2002–2023) usando `SUPABASE_DB_URL` e `psycopg`; as contagens foram confirmadas no Supabase. O coletor preserva o payload JSON original e acrescenta cada resposta sem sobrescrever registros.
+
+## Etapa 4 — Ingestão de dados do Banco Central
+
+### Objetivo
+
+Implementar a coleta das séries SGS previstas na SPEC e persistir respostas JSON completas na tabela Bronze do Supabase, sem alterar o histórico existente.
+
+### Prompt ou resumo fiel do prompt
+
+O usuário pediu para retomar o projeto, ler `agents.md`, `prd.md`, `spec.md` e `plan.md`, e começar a etapa 4. Durante a implementação, definiu que a data inicial da carga deve ser 2010.
+
+### Resposta da IA
+
+Foi criado `src/ingestao/banco_central.py` para consultar as séries SGS 432 (Selic), 433 (IPCA) e 1 (câmbio), com `requests`, timeout, retry, logs e persistência incremental por janelas menores que dez anos. Cada janela preserva o JSON recebido e os metadados em uma inserção append-only. Foi criada e aplicada a migration da tabela `public.bronze_macroeconomia`.
+
+### Ajustes realizados
+
+A carga inicial foi definida pelo usuário para começar em 01/01/2010. A execução inicial persistiu duas janelas por série, totalizando 6.184 observações de Selic, 202 de IPCA e 4.250 de câmbio. As contagens foram verificadas no Supabase. A rotina seguinte continua após a última data observada de cada série; consolidação mensal não foi definida nem implementada nesta etapa.
+
+## Etapa 5 — Transformação Bronze para Silver
+
+### Objetivo
+
+Transformar os dados brutos do IBGE e Banco Central nas dimensões e fatos Silver do modelo estrela, preservando Bronze e atendendo às regras de tipo, nulidade, códigos e deduplicação da SPEC.
+
+### Prompt ou resumo fiel do prompt
+
+O usuário pediu para ler `agents.md`, `prd.md`, `spec.md` e `plan.md` e começar a etapa 5. Em seguida, determinou que cada tabela tivesse um arquivo Python próprio e estendeu essa organização à transformação Silver → Gold, pedindo atualização dos arquivos Markdown.
+
+### Resposta da IA
+
+Foram criadas migrations e módulos individuais para cada uma das seis tabelas Silver. O orquestrador atualiza dimensões geográficas e de calendário antes dos fatos municipais e macro. Os dados do SIDRA, da API de pesquisas do IBGE e do SGS são achatados, tipados e deduplicados por suas chaves de granularidade. Foi documentado que 1º de janeiro é uma chave técnica para períodos anuais, mantendo o ano de referência em coluna própria. A convenção de arquivo por tabela foi documentada também para Gold, sem iniciar a etapa 6.
+
+### Ajustes realizados
+
+A tabela `silver_dim_municipio` contém 5.571 códigos municipais observados na população. O fato de PIB per capita tem 77.980 observações (2010–2023); o município Boa Esperança do Norte (MT), presente na dimensão, não tem PIB per capita nesse período da fonte. A execução carregou 323.082 fatos municipais e 10.636 observações macro, sem payloads com falha. As contagens foram conferidas no Supabase. A regra de cobertura para ranking Gold permanece para a etapa 6 e não foi presumida aqui.
+
+## Etapa 6 — Transformação Silver para Gold
+
+### Objetivo
+
+Gerar as três tabelas Gold aprovadas, respeitando os indicadores, fórmulas e pesos do PRD e a organização de um arquivo Python por tabela.
+
+### Prompt ou resumo fiel do prompt
+
+O usuário autorizou iniciar a etapa 6. Ao ser consultado, decidiu manter municípios sem PIB per capita na tabela de indicadores sem score, consolidar Selic e câmbio pela média mensal, calcular percentis pela posição percentual linear `((rank médio - 1) / (n - 1)) × 100` e compartilhar posições quando houver empate no score final.
+
+### Resposta da IA
+
+Foram criados `gold.indicadores_municipio`, `gold.ranking_expansao` e `gold.contexto_macro`, cada qual com seu módulo Python, além do orquestrador `silver_to_gold.py`. A população atual usa o último ano completo (2026), o crescimento compara 2021–2026 e PIB total e PIB per capita usam o último ano comum com cobertura completa (2023). O ranking aplica os pesos do PRD e apenas inclui municípios com os três critérios disponíveis. Selic e câmbio são consolidados pela média das observações disponíveis em cada mês; IPCA permanece mensal.
+
+### Ajustes realizados
+
+Boa Esperança do Norte (MT) permanece em `gold.indicadores_municipio` com PIB per capita e crescimento nulos, sem posição no ranking. As tabelas foram criadas e carregadas: 5.571 linhas de indicadores, 5.570 posições no ranking e 204 períodos macro (2010-01 a 2026-12). Verificados os limites 0–100 dos percentis e a ausência de empates na carga atual. Não foram criadas faixas de prioridade, cuja adoção continua pendente de aprovação.

@@ -145,6 +145,8 @@ Score Final =
 
 Todos os indicadores serão normalizados entre 0 e 100.
 
+Municípios sem um ou mais dos três indicadores municipais permanecem na tabela de indicadores com o campo ausente nulo e não recebem posição no ranking até que tenham os três critérios disponíveis.
+
 O ranking é uma comparação baseada nos indicadores públicos definidos neste documento. Deve apoiar a triagem de municípios para análise de expansão; não representa previsão de receita nem garante retorno. Como o escopo não inclui dados de concorrência, imobiliários ou privados da rede, uma decisão de abertura pode exigir análises complementares.
 
 ### Sugestão de classificação do ranking

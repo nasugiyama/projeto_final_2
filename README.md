@@ -4,7 +4,7 @@ Projeto de treino para apoiar a Diretoria de uma rede de escolas de idiomas na i
 
 ## Situação atual
 
-A etapa 3 concluiu a coleta de população e PIB municipal do IBGE para as tabelas Bronze do Supabase. O ambiente e as dependências são gerenciados por UV.
+A etapa 6 concluiu as ingestões do IBGE e do Banco Central, as transformações Bronze → Silver e Silver → Gold no Supabase. O ambiente e as dependências são gerenciados por UV.
 
 ## Ambiente Supabase
 
@@ -30,6 +30,8 @@ Selic e IPCA serão apresentados como contexto econômico nacional no dashboard 
 
 A classificação do resultado por faixas de prioridade está sugerida no PRD, mas ainda não foi aprovada como regra.
 
+Municípios sem um ou mais indicadores permanecem na tabela Gold de indicadores com nulos e não recebem posição no ranking enquanto não tiverem cobertura completa. A normalização usa percentil linear; empates no score final compartilham a posição.
+
 ## Fontes de dados
 
 - IBGE: [estimativas populacionais municipais](https://www.ibge.gov.br/estatisticas/sociais/populacao/9103-estimativas-de-populacao) e [PIB dos Municípios](https://www.ibge.gov.br/estatisticas/economicas/contas-nacionais/9088-produto-interno-bruto-dos-municipios.html).
@@ -37,9 +39,19 @@ A classificação do resultado por faixas de prioridade está sugerida no PRD, m
 
 O SPEC prevê usar o ano mais recente com cobertura para todos os municípios em cada indicador. Os anos de referência devem ser exibidos, pois população e PIB podem corresponder a períodos diferentes.
 
+## Ingestão do Banco Central
+
+A etapa 4 implementa a ingestão das séries SGS de meta Selic (432), IPCA (433) e dólar comercial (1) em `public.bronze_macroeconomia`. A carga inicial começa em 01/01/2010; as próximas execuções consultam apenas datas posteriores à última observação persistida por série. Cada resposta JSON completa e seus metadados são acrescentados sem sobrescrever o histórico. Execute com `uv run python -m src.ingestao.banco_central` após configurar `SUPABASE_DB_URL` no `.env` local.
+
 ## Arquitetura prevista
 
 `APIs públicas → Bronze → Silver → Gold → Dashboard Streamlit`
+
+As transformações Silver e Gold são organizadas em um arquivo Python por tabela, com módulos compartilhados para utilitários e um orquestrador por camada.
+
+Execute a etapa Silver com `uv run python -m src.transformacao.bronze_to_silver`. Os indicadores anuais usam 1º de janeiro apenas como chave técnica do calendário; o ano informado pela fonte é mantido separadamente.
+
+Na Gold, a população mais recente com cobertura completa corresponde a 2026, com crescimento comparado a 2021; os dados mais recentes disponíveis em comum para PIB total e PIB per capita correspondem a 2023. Selic e câmbio são consolidados pela média aritmética das observações disponíveis em cada mês; o IPCA mantém seu valor mensal. O mês corrente pode conter apenas observações parciais. Execute com `uv run python -m src.transformacao.silver_to_gold`.
 
 Os dados das camadas Bronze, Silver e Gold serão persistidos em tabelas no Supabase PostgreSQL. O SPEC descreve as camadas, tabelas e componentes previstos.
 

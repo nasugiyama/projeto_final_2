@@ -160,6 +160,7 @@ Exemplos:
 - Utilizar caminhos relativos.
 - Manter compatibilidade com Streamlit.
 - Atualizar documentação quando houver alteração estrutural.
+- Implementar cada transformação de tabela Silver e Gold em seu próprio arquivo Python; manter a orquestração e utilitários compartilhados em arquivos separados.
 
 ---
 
