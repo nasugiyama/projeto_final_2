@@ -185,6 +185,12 @@ As tabelas fato devem se relacionar às dimensões aplicáveis por chaves padron
 - Padronizar códigos de município, estado e região para permitir relacionamentos entre fontes.
 - Remover registros duplicados na Silver.
 
+### Organização dos módulos de transformação
+
+Cada tabela Silver e Gold deve ter seu próprio módulo Python em `src/transformacao/`, usando o nome da tabela como nome do arquivo (`silver_dim_municipio.py`, `silver_fato_indicador_macro.py`, `gold_indicadores_municipio.py`, por exemplo). Utilitários compartilhados devem ficar em módulo separado. `bronze_to_silver.py` e `silver_to_gold.py` atuam somente como orquestradores das transformações de suas camadas.
+
+Como as fontes municipais fornecem alguns indicadores apenas por ano, a chave de calendário desses períodos usa 1º de janeiro como âncora técnica; o ano de referência permanece em coluna própria. Essa data não representa a data de publicação ou medição do PIB.
+
 As definições de campo existentes abaixo descrevem os atributos dos indicadores tratados. Sua organização física deve respeitar o modelo estrela definido nesta seção.
 
 ## silver_populacao
@@ -241,6 +247,8 @@ Processos:
 - Calcular score geral.
 - Gerar ranking.
 
+Municípios sem valor de PIB per capita permanecem em `gold.indicadores_municipio` com campos ausentes nulos e não recebem posição em `gold.ranking_expansao` até terem os três indicadores do ranking. Na carga atual, a cobertura completa de população é 2026; o crescimento compara 2021 a 2026; PIB total e per capita usam o último ano comum com cobertura completa.
+
 O ano de referência deve acompanhar cada valor municipal. Como o PIB municipal é divulgado com defasagem em relação às estimativas populacionais, a proposta é usar o ano mais recente com cobertura para todos os municípios em cada indicador, sem exigir que população e PIB tenham o mesmo ano. Para o crescimento, comparar a população desse ano com a população de cinco anos antes. Mostrar os anos de referência no dashboard; assim, os dados mais novos de população não são descartados e a diferença de períodos fica visível para a Diretoria.
 
 ---
@@ -291,7 +299,7 @@ Uma linha por período mensal, para apresentar a evolução de Selic, câmbio e 
 | cambio | double |
 | ipca | double |
 
-A SPEC não define como consolidar as séries diárias de Selic e câmbio em valores mensais. Essa regra deve ser definida antes de implementar a transformação para `gold.contexto_macro`; não presumir média, fechamento ou outro método.
+Por decisão do responsável, Selic e câmbio diários são consolidados pela média aritmética das observações disponíveis em cada mês. O IPCA permanece com sua observação mensal. `periodo` é armazenado como o primeiro dia do mês para identificar o mês consolidado.
 
 ---
 
@@ -308,6 +316,8 @@ Score Final =
 +
 
 (0.3333 × Score PIB per Capita)
+
+Para cada indicador, o percentil é calculado pela posição percentual linear: `((rank_médio - 1) / (n - 1)) × 100`, com valores empatados recebendo o mesmo percentil. Empates no score final compartilham posição no ranking (classificação competitiva; por exemplo, 1, 1, 3). Com um único município elegível, o percentil é 50.
 
 Selic e IPCA são mantidos como contexto macroeconômico no dashboard. Como são indicadores nacionais, não geram `score_macroeconomia` por município nem entram na fórmula do ranking.
 
