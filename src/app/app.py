@@ -8,6 +8,21 @@ st.set_page_config(
     layout="wide",
 )
 
+st.markdown(
+    """
+    <style>
+    div[data-testid="stMetric"] {
+        background-color: #12294A;
+        border: 1px solid #1F3B63;
+        border-left: 4px solid #2E9BE6;
+        border-radius: 10px;
+        padding: 14px 18px;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 navegacao = st.navigation(
     [
         st.Page(
@@ -30,11 +45,10 @@ navegacao = st.navigation(
 )
 
 with st.sidebar:
-    st.divider()
     st.markdown("**Radar de Expansão**")
     st.caption(
         "Dados do Lakehouse (camada Gold) no Supabase. "
         "Fontes: IBGE e Banco Central do Brasil."
     )
-    
+
 navegacao.run()

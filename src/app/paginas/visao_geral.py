@@ -41,20 +41,17 @@ top10 = ranking.sort_values("ranking").head(10).copy()
 score_10o = float(top10.iloc[9]["score_final"])
 
 col1, col2, col3 = st.columns(3)
-with col1.container(border=True):
-    st.metric(
-        "Municípios no ranking",
-        formatar_inteiro(total_municipios),
-        help="Municípios com população, crescimento e PIB per capita disponíveis.",
-    )
-with col2.container(border=True):
-    st.metric("Municípios com mais de 100 mil hab.", formatar_inteiro(municipios_grandes))
-with col3.container(border=True):
-    st.metric(
-        "Score do 10º colocado",
-        f"{score_10o:.1f}".replace(".", ","),
-        help="Nota (0 a 100) do município que fecha o Top 10.",
-    )
+col1.metric(
+    "Municípios no ranking",
+    formatar_inteiro(total_municipios),
+    help="Municípios com população, crescimento e PIB per capita disponíveis.",
+)
+col2.metric("Municípios com mais de 100 mil habitantes", formatar_inteiro(municipios_grandes))
+col3.metric(
+    "Score do 10º colocado",
+    f"{score_10o:.1f}".replace(".", ","),
+    help="Nota (0 a 100) do município que fecha o Top 10.",
+)
 
 # --- Top 10 -------------------------------------------------------------
 st.subheader("Top 10 municípios para expansão")
@@ -85,7 +82,7 @@ with esquerda:
                 "PIB per capita (R$)", format="localized"
             ),
             "crescimento_populacional_pct": st.column_config.NumberColumn(
-                "Cresc. 5 anos (%)", format="localized"
+                "Crescimento em 5 anos (%)", format="localized"
             ),
             "score_final": st.column_config.ProgressColumn(
                 "Score", min_value=0, max_value=100, format="%.1f"
